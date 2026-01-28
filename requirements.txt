@@ -1,0 +1,6 @@
+aiogram>=3.0
+telethon
+openai
+redis
+asyncpg
+python-dotenv

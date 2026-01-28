@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+    # ОБРАТИТЕ ВНИМАНИЕ: Секции ports: нет! 
+    # База будет доступна только другим контейнерам этого проекта по адресу db:5432
+
+  redis:
+    image: redis:alpine
+    restart: always
+    # Здесь тоже нет секции ports:
+
+  spy:
+    build: .
+    command: python services/spy/main.py
+    volumes:
+      - .:/app
+    env_file: .env
+    depends_on:
+      - redis
+
+  brain:
+    build: .
+    command: python services/brain/main.py
+    volumes:
+      - .:/app
+    env_file: .env
+    depends_on:
+      - redis
+      - db
+
+  seller:
+    build: .
+    command: python services/seller/main.py
+    volumes:
+      - .:/app
+    env_file: .env
+    depends_on:
+      - redis
+      - db
+
+volumes:
+  # Docker автоматически добавит к названию префикс папки проекта (например, leadbot_postgres_data)
+  postgres_data:
